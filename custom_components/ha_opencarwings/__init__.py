@@ -151,7 +151,14 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     # Tidy registry leftovers of earlier versions before the platforms register their entities
     from .cleanup import run_cleanup
 
-    run_cleanup(hass, entry.entry_id, [str(c.vin) for c in (coordinator.data or []) if c.vin])
+    from .vehicle import cabin_temp_supported
+
+    cars_now = [c for c in (coordinator.data or []) if c.vin]
+    no_cabin_temp = [
+        str(c.vin) for c in cars_now
+        if cabin_temp_supported(getattr(c.get_latest_car(), "tcu_ver", None)) is False
+    ]
+    run_cleanup(hass, entry.entry_id, [str(c.vin) for c in cars_now], no_cabin_temp)
 
     # Thresholds the refresh logic and the Status sensor read (options; see freshness.py for the defaults)
     from .freshness import DEFAULT_COMMAND_TIMEOUT_SECONDS, DEFAULT_DRIVING_STALE_MINUTES

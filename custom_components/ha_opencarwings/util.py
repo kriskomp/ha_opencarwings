@@ -1,6 +1,6 @@
 from opencarwings_client import CarSerializerList, Car
 
-from custom_components.ha_opencarwings import DOMAIN
+from custom_components.ha_opencarwings import DOMAIN, vehicle
 
 
 class CarData:
@@ -28,19 +28,11 @@ class CarData:
                 "manufacturer": "NISSAN",
             }
 
-            car_generation = "LEAF ZE0"
-            if not car_instance.vin.startswith("VSK"):
-                if isinstance(car_instance, Car):
-                    if car_instance.tcu_ver == "06.42":
-                        car_generation = "LEAF AZE0"
-                    if car_instance.tcu_ver == "TCU032":
-                        car_generation = "LEAF AZE0 (2016-17)"
-                    if car_instance.tcu_ver == "TCU033":
-                        car_generation = "LEAF ZE1"
+            if isinstance(car_instance, Car):
+                car_generation = vehicle.car_generation(car_instance.vin, car_instance.tcu_ver,
+                                                        getattr(car_instance, "vehicle_code1", None))
             else:
-                car_generation = "e-NV200"
-                if isinstance(car_instance, Car) and car_instance.tcu_ver == "TCU033":
-                    car_generation = "e-NV200 40 kWh"
+                car_generation = vehicle.car_generation(car_instance.vin, None, None)
 
             base_obj["model"] = car_generation
 
