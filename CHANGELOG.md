@@ -5,6 +5,16 @@ Numeracja wersji: `RRRR.MM.DD.N` (data wydania i numer kolejnego PR danego dnia,
 Poprzednie wydanie (1.0.0, bez wersjonowania datą) to kod z [oryginału developerfromjokela/ha_opencarwings](https://github.com/developerfromjokela/ha_opencarwings)
 (commit „Fix some issues” z 29.08.2026).
 
+## 2026.12.22.2
+
+- **Temperatura kabiny tylko dla aut, które ją podają.** Czujnik „Cabin Temperature” powstaje tylko przy TCU033 (ZE1,
+  e-NV200 40 kWh), jak w aplikacji Android. Auta ze znaną inną wersją TCU (np. TCU032) go nie mają, a istniejący wpis
+  jest usuwany przy starcie; przy nieznanej wersji TCU nic nie jest usuwane. Wartości -40 i 87.5 (brak odczytu) są
+  pomijane i zostaje ostatnia poprawna.
+- **Nazwa modelu jak w aplikacji.** `VZK` = e-NV200 (z TCU033: „e-NV200 40 kWh (2018+)”), `vehicle_code1` 92/146 =
+  LEAF AZE0, TCU032 = „LEAF AZE0 (2016-17)”, TCU033 = LEAF ZE1. Prefiks `VSK` nie jest już uznawany (aplikacja go nie zna);
+  zostaje starsza wartość TCU „06.42” = AZE0. Zmienia się tylko etykieta modelu w urządzeniu.
+
 ## 2026.12.22.1
 
 - **Restart Home Assistant nie czeka już ok. 3 minut.** Przy zamykaniu HA gniazdo zgłaszało „rozłączone”, co zakładało

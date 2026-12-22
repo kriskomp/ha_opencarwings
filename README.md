@@ -32,6 +32,7 @@ Per car the integration currently exposes:
 - Number: **A/C Temperature** (config, 16-31 °C, default 21, remembered across restarts), only for cars whose TCU takes a temperature (`ficosa2016`, like the Android app). Used by the next "A/C on". Home Assistant shows it in your unit system (°F for US users); the server is always sent whole degrees Celsius.
 - Buttons for car commands (unlock/lock doors, horn, lights, remote start/stop, charge start) exist only for commands the car's TCU reports in `supported_commands`.
 - Button: **"Reconnect live updates"** (diagnostic, one per account on the first car's device): drops and reopens the WebSocket. If the connection stays down for 10 minutes, Home Assistant also shows a **Repairs** issue with a *Reconnect* fix; it disappears by itself when the connection is back.
+- Sensor **Cabin Temperature** exists only for cars with TCU033 (ZE1, e-NV200 40 kWh), as in the app; the model name follows the app too (VIN `VZK` = e-NV200, `vehicle_code1` 92/146 = AZE0).
 - Button: **Per-car "Request refresh"** — each car has a per-vehicle button labeled like `Request data refresh for <nickname|model>` (for example, "Request data refresh for MyCar"). Pressing it sends a "Refresh data" command to OpenCARWINGS (unique id: `ha_opencarwings_car_refresh_<VIN>`).
 
 ---
@@ -178,7 +179,7 @@ the attribute `minutes`.
 3. Status like the app (Charging interrupted / Plugged in / Driving / Parked / "Charging, ~3 h 42 min left"; estimate priority OBC 6.6 kW > 240 V > 120 V).
 4. Remaining charge-time sensor (treat 4097 as "no estimate").
 5. Battery capacity kWh (`max_gids * 80 Wh * SOH`), Navi ID (`tcu_serial`), carrier and signal sensors.
-6. Hide cabin temperature for non-TCU033 and align model detection with the app (vehicle_code1 92/146 = AZE0; VIN "VZK" for e-NV200).
+6. ~~Cabin temperature for TCU033 only, model detection like the app~~ — done in 2026.12.22.2.
 7. Vehicle Health (TPMS, DTC, maintenance alert, mileage).
 8. Timers, alerts list, TCU configuration (command 5), send-to-car/route plans, distance history.
 9. Plug as a binary sensor.

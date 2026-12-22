@@ -40,6 +40,7 @@ from .freshness import (
 from .options import track_location_enabled
 from .ticker import track_minute
 from .util import CarData
+from .vehicle import cabin_temp_supported, cabin_temp_valid
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -148,6 +149,8 @@ class CarSensorSpec:
     unit_of_measurement: Optional[str] = None
     as_duration: bool = False  # value is minutes, shown as text like "2 h 30 min"
     diagnostic: bool = False  # fixed facts about the car, not measurements: shown in the diagnostic section
+    supported: Optional[Callable[[CarData], bool]] = None  # entity is only created for cars where this is true
+    is_valid: Optional[Callable[[Any], bool]] = None  # a reported value that fails this keeps the last valid one
 
 
 def _to_int(v: Any) -> int | None:
@@ -168,6 +171,12 @@ def _to_chgtime(v: Any) -> int | None:
 
 def _plugged_to_str(v: Any) -> str:
     return "plugged" if bool(v) else "unplugged"
+
+
+def _cabin_temp_supported(car: CarData) -> bool:
+    """TCU033 only, like the app. While the TCU version is unknown the sensor is kept (cleanup acts only on a known one)."""
+    latest = car.get_latest_car()
+    return cabin_temp_supported(getattr(latest, "tcu_ver", None)) is not False
 
 
 CAR_SENSORS: list[CarSensorSpec] = [
@@ -208,7 +217,8 @@ CAR_SENSORS: list[CarSensorSpec] = [
     CarSensorSpec("batt_heater_avail", "Battery Heater Exists", _ev_getter("batt_heater_avail"), diagnostic=True),
     CarSensorSpec("batt_heater_status", "Battery Heater Active", _ev_getter("batt_heater_status")),
     CarSensorSpec("wh_content", "Battery Wh content", _ev_getter("wh_content"), device_class=SensorDeviceClass.ENERGY, unit_of_measurement="Wh"),
-    CarSensorSpec("cabin_temp", "Cabin Temperature", _ev_getter("cabin_temp"), device_class=SensorDeviceClass.TEMPERATURE, unit_of_measurement="°C"),
+    CarSensorSpec("cabin_temp", "Cabin Temperature", _ev_getter("cabin_temp"), device_class=SensorDeviceClass.TEMPERATURE, unit_of_measurement="°C",
+                  supported=_cabin_temp_supported, is_valid=cabin_temp_valid),
 ]
 
 
@@ -218,6 +228,7 @@ class CarValueSensor(OpenCarwingsCarEntity, SensorEntity):
     def __init__(self, coordinator, entry_id: str, vin: str, spec: CarSensorSpec, seed_car: CarData | None = None) -> None:
         OpenCarwingsCarEntity.__init__(self, coordinator, entry_id, vin, seed_car)
         self._spec = spec
+        self._last_valid = None
         self._attr_unique_id = f"ha_opencarwings_{spec.key}_{vin}"
         if spec.device_class and not spec.as_duration:
             self._attr_device_class = spec.device_class
@@ -239,6 +250,10 @@ class CarValueSensor(OpenCarwingsCarEntity, SensorEntity):
 
         if self._spec.transform:
             val = self._spec.transform(val)
+        if self._spec.is_valid is not None:
+            if self._spec.is_valid(val):
+                self._last_valid = val
+            return self._last_valid
         if self._spec.as_duration:
             return format_minutes(val)
         return val
@@ -472,6 +487,8 @@ async def async_setup_entry(hass, entry, async_add_entities):
 
         # Generic value sensors
         for spec in CAR_SENSORS:
+            if spec.supported is not None and not spec.supported(car):
+                continue
             entities.append(CarValueSensor(coordinator, entry.entry_id, vin, spec, seed_car=car))
 
         # Status

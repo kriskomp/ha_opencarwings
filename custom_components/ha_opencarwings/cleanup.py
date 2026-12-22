@@ -4,6 +4,7 @@ Runs at every start, before the platforms are set up, and only touches entries t
 
 * entities and the nameless device of the removed account-level "OpenCARWINGS Refresh" button,
 * the removed "Last Requested" and "Vehicle Health Report" sensors,
+* the cabin temperature sensor of cars whose TCU version is known and is not TCU033 (they never report it),
 * duplicate "Push Connection" sensors (there is one connection per account, so one sensor),
 * door buttons whose entity id says the opposite of what the button does.
 """
@@ -43,6 +44,17 @@ def remove_stale_entities(registry: Any, entry_id: str, vins: list[str]) -> list
     removed = []
     for domain, unique_id in stale_entities(entry_id, vins):
         entity_id = registry.async_get_entity_id(domain, DOMAIN, unique_id)
+        if entity_id is not None:
+            registry.async_remove(entity_id)
+            removed.append(entity_id)
+    return removed
+
+
+def remove_unsupported_cabin_sensors(registry: Any, unsupported_vins: list[str]) -> list[str]:
+    """Drop ``Cabin Temperature`` of cars known not to report it. Unknown TCU version: nothing is touched."""
+    removed = []
+    for vin in unsupported_vins:
+        entity_id = registry.async_get_entity_id("sensor", DOMAIN, f"ha_opencarwings_cabin_temp_{vin}")
         if entity_id is not None:
             registry.async_remove(entity_id)
             removed.append(entity_id)
@@ -133,7 +145,7 @@ def fix_door_entity_ids(registry: Any, vins: list[str]) -> list[tuple[str, str]]
     return done
 
 
-def run_cleanup(hass: Any, entry_id: str, vins: list[str]) -> None:
+def run_cleanup(hass: Any, entry_id: str, vins: list[str], no_cabin_temp_vins: list[str] | None = None) -> None:
     """Entry point from ``async_setup_entry``; never lets a registry problem break the setup."""
     try:
         from homeassistant.helpers import device_registry as dr
@@ -141,6 +153,7 @@ def run_cleanup(hass: Any, entry_id: str, vins: list[str]) -> None:
 
         entity_registry = er.async_get(hass)
         remove_stale_entities(entity_registry, entry_id, vins)
+        remove_unsupported_cabin_sensors(entity_registry, no_cabin_temp_vins or [])
         remove_nameless_entry_device(dr.async_get(hass), entity_registry, er)
         fix_door_entity_ids(entity_registry, vins)
     except Exception:  # noqa: BLE001 - tidying is best effort
