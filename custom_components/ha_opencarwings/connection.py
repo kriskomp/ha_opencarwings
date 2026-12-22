@@ -48,7 +48,9 @@ class ConnectionWatch:
         if connected:
             self._cancel()
             self._delete_issue()
-        elif self._task is None:
+        elif self._task is None and not getattr(self._hass, "is_stopping", False):
+            # At shutdown Home Assistant cancels the socket, which reports "disconnected". A timer started then
+            # is a task Home Assistant waits for: it held up every restart by about 3 minutes.
             self._task = self._hass.async_create_task(self._raise_later())
 
     def close(self) -> None:
