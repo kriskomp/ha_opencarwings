@@ -174,3 +174,13 @@ async def test_a_new_watch_does_not_inherit_the_issue_of_an_old_one():
     assert ir_stub.ISSUES == {}
     watch.close()
     await _drain(hass)
+
+
+@pytest.mark.asyncio
+async def test_no_timer_starts_while_home_assistant_is_stopping():
+    """Home Assistant waits for tasks created during shutdown; a 10-minute timer delayed every restart."""
+    ir_stub.reset()
+    hass, ws = Hass(), SimpleNamespace(connected=False, auth_failed=False)
+    hass.is_stopping = True
+    ConnectionWatch(hass, "e1", ws).on_state(False)
+    assert hass.tasks == []

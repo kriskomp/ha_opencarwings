@@ -5,6 +5,12 @@ Numeracja wersji: `RRRR.MM.DD.N` (data wydania i numer kolejnego PR danego dnia,
 Poprzednie wydanie (1.0.0, bez wersjonowania datą) to kod z [oryginału developerfromjokela/ha_opencarwings](https://github.com/developerfromjokela/ha_opencarwings)
 (commit „Fix some issues” z 29.08.2026).
 
+## 2026.12.22.1
+
+- **Restart Home Assistant nie czeka już ok. 3 minut.** Przy zamykaniu HA gniazdo zgłaszało „rozłączone”, co zakładało
+  10-minutowy licznik zgłoszenia w Naprawach, a HA czekał na niego do końca limitów (100 + 60 + 30 s). Teraz podczas
+  zamykania licznik nie powstaje. Dotyczyło to wersji od 2026.10.21.8.
+
 ## 2026.10.22.2
 
 - **Poprawka fałszywego zgłoszenia „Połącz ponownie aktualizacje na żywo” w Naprawach.** Po każdym przeładowaniu
