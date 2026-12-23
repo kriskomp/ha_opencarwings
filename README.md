@@ -175,8 +175,8 @@ the attribute `minutes`.
 ## TODO (ideas from the Android app, not yet done) 📝
 
 1. PIN for sensitive commands (`command_pin`, `sensitive_commands`, `command_pin_enforced`).
-2. Python client: new spec fields (`charging_interrupted`, `power_available`, `lease_contract`).
-3. Status like the app (Charging interrupted / Plugged in / Driving / Parked / "Charging, ~3 h 42 min left"; estimate priority OBC 6.6 kW > 240 V > 120 V).
+2. Python client: new spec fields (`charging_interrupted`, `power_available`, `lease_contract`, `ac_last_started`, shared access). Not in `opencarwings_client` (generated 29.08.2026; the app generates its own client from a newer spec, 02.12.2026). Unknown fields are dropped when the response is parsed, so neither the entities nor `raw_car` can show them. Needs a regenerated client from its author.
+3. Status like the app (Charging interrupted / Plugged in / Driving / Parked / "Charging, ~3 h 42 min left"; estimate priority OBC 6.6 kW > 240 V > 120 V). **Deliberately not done**: our `Status` differs from the app (`running_command`, `ac_on`, `batt_heater` are ours; `plugged_in`, `driving`, remaining time, `charging_interrupted` are missing) and works as it is. Only `charging_interrupted` needs the client from item 2; the rest could be done with the current client. To make both identical, do item 2 first.
 4. Remaining charge-time sensor (treat 4097 as "no estimate").
 5. Battery capacity kWh (`max_gids * 80 Wh * SOH`), Navi ID (`tcu_serial`), carrier and signal sensors.
 6. ~~Cabin temperature for TCU033 only, model detection like the app~~ — done in 2026.12.22.2.
